@@ -1,0 +1,7 @@
+__pycache__/
+.git/
+.venv/
+host_data/
+compose_data/
+*.pyc
+*.tmp

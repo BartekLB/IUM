@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      GREETING: "Witaj z Docker Compose"
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./compose_data:/data
+    command: ["sh", "-c", "python app.py && sleep 60"]
