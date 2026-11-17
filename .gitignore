@@ -6,6 +6,7 @@ tools/
 *.py[cod]
 .env
 models/*.joblib
+/results/
 *.log
 *.pdf
 *.docx

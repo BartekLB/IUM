@@ -1,0 +1,15 @@
+.git
+.venv
+venv
+**/__pycache__
+.pytest_cache
+data
+models
+results
+tmp
+tools
+**/*.docx
+**/*.pdf
+.env
+**/.env.train
+**/.env.visualize

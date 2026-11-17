@@ -1,0 +1,31 @@
+services:
+  train:
+    build: .
+    image: ium-ml:lab5
+    command: ["python", "lab5/train_service.py"]
+    env_file: lab5/.env.train
+    environment:
+      # Set 0 for an isolated run of the train service.
+      WAIT_FOR_VISUALIZE: "${WAIT_FOR_VISUALIZE:-1}"
+    volumes:
+      # Read data from the host and keep model and report after exit.
+      - ./data:/app/data:ro
+      - ./models:/app/models
+      - ./results:/app/results
+    mem_limit: 2g
+    cpus: 1.5
+
+  visualize:
+    image: python:3.11-slim
+    command: ["python", "-u", "/app/visualize.py"]
+    env_file: lab5/.env.visualize
+    depends_on:
+      # Start order is separate from the HTTP availability check.
+      train:
+        condition: service_started
+    volumes:
+      - ./lab5/visualize.py:/app/visualize.py:ro
+      - ./results:/app/results:ro
+    ports:
+      # Only the results server is published on the host.
+      - "127.0.0.1:8080:8080"
