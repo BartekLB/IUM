@@ -30,7 +30,7 @@ def test_load_data_reads_csv(tmp_path):
 
 def test_split_data_returns_expected_sizes():
     x_train, x_test, y_train, y_test = split_data(sample_frame(), 0.25, 42)
-    assert len(x_train) == len(y_train) == 16
+    assert len(x_train) == len(y_train) == 15
     assert len(x_test) == len(y_test) == 5
 
 
