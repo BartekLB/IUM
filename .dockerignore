@@ -3,6 +3,7 @@
 venv
 **/__pycache__
 .pytest_cache
+.ci-wheels
 data
 models
 results

@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Prepare Lab 5 image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      ref: ${{ steps.image.outputs.ref }}
+    steps:
+      - name: Choose image reference
+        id: image
+        shell: bash
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-lab5"
+          tag=main
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then tag="$GITHUB_SHA"; fi
+          echo "ref=$image:$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+
+      - name: Build and publish Lab 5 image
+        if: github.event_name == 'push'
+        env:
+          IMAGE_REF: ${{ steps.image.outputs.ref }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" -t "$IMAGE_REF" .
+          docker push "$IMAGE_REF"
+          docker tag "$IMAGE_REF" "${IMAGE_REF%:*}:main"
+          docker push "${IMAGE_REF%:*}:main"
+
+  test-train:
+    name: Test and train
+    runs-on: ubuntu-latest
+    needs: image
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image.outputs.ref }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Cache dependency wheels
+        id: wheels
+        uses: actions/cache@v4
+        with:
+          path: .ci-wheels
+          key: wheels-v1-${{ runner.os }}-${{ runner.arch }}-py311-${{ hashFiles('lab5/requirements.txt') }}
+
+      - name: Download dependency wheels
+        if: steps.wheels.outputs.cache-hit != 'true'
+        run: bash lab6/ci.sh wheels
+
+      - name: Install dependencies
+        run: bash lab6/ci.sh install
+
+      - name: Run Lab 5 tests
+        run: bash lab6/ci.sh test
+
+      - name: Check API_KEY availability
+        if: github.event_name == 'push'
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+        run: bash lab6/ci.sh secret
+
+      - name: Train and evaluate Iris model
+        run: bash lab6/ci.sh train
+
+      - name: Upload trained model
+        uses: actions/upload-artifact@v4
+        with:
+          name: iris-model
+          path: models/model.pkl
+          if-no-files-found: error

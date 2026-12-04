@@ -6,6 +6,8 @@ tools/
 *.py[cod]
 .env
 models/*.joblib
+models/model.pkl
+/.ci-wheels/
 /results/
 *.log
 *.pdf

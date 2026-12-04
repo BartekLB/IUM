@@ -1,0 +1,3 @@
+/.github/workflows/ci.yml text eol=lf
+/lab5/.env.train text eol=lf
+/lab6/ci.sh text eol=lf
